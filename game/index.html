@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashen Tide — Reliquary of the Drowned Bell</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg" aria-hidden="true"><div class="moon"></div><div class="sea"></div><div class="tower"></div></div>
+<header id="topbar">
+  <div class="brand">🔔 ASHEN TIDE <span>Reliquary of the Drowned Bell</span></div>
+  <div id="runstats"></div>
+  <div class="topbtns">
+    <button id="btn-deck" title="View deck">🂠 Deck <b id="deckcount">10</b></button>
+    <button id="btn-map" title="View map">🗺️ Map</button>
+    <button id="btn-help" title="How to play">? Help</button>
+    <button id="btn-mute" title="Sound on/off">🔊</button>
+    <button id="btn-new" title="Start a new run">↻ New Run</button>
+  </div>
+</header>
+<main id="stage"></main>
+<div id="overlay" hidden></div>
+<div id="tooltip" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
