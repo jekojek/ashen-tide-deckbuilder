@@ -37,7 +37,7 @@ export function enemyHtml(e, index, opt = {}) {
   return `<div class="fighter enemy ${e.boss ? "boss" : e.elite ? "elite" : ""} ${dead ? "dead" : ""} ${opt.targetable && !dead ? "targetable" : ""} ${opt.selected ? "selected" : ""}"
       data-enemy="${index}" data-uid="${e.uid}">
     ${dead ? `<div class="intent safe">☠ silenced</div>` :
-      `<div class="intent ${safe ? "safe" : ""}" title="Next move: ${esc(move.label)}">${intentText(move, e.strength)} <small>${esc(move.label)}</small></div>`}
+      `<div class="intent ${safe ? "safe" : ""}" title="Next move: ${esc(move.label)}">${intentText(move, e.strength, opt)} <small>${esc(move.label)}</small></div>`}
     <div class="sprite">${e.icon}</div>
     <div class="nameplate">
       <div class="nm">${esc(e.name)}${e.elite ? " ★" : ""}</div>
@@ -52,8 +52,8 @@ export function playerHtml(run, c) {
   const badges = [];
   if (c.block > 0) badges.push(`<span class="badge block">🛡 Block ${c.block}</span>`);
   if (c.strength) badges.push(`<span class="badge str">💪 +${c.strength}</span>`);
-  if (c.weakTurns > 0) badges.push(`<span class="badge weak">🪶 Weak ${c.weakTurns}</span>`);
-  if (c.vulnTurns > 0) badges.push(`<span class="badge vuln">🎯 Vuln ${c.vulnTurns}</span>`);
+  if (c.turn <= (c.weakUntil ?? 0)) badges.push(`<span class="badge weak">🪶 Weak</span>`);
+  if (c.turn <= (c.vulnUntil ?? 0)) badges.push(`<span class="badge vuln">🎯 Vuln</span>`);
   for (const p of c.powers) badges.push(`<span class="badge vuln">✦ ${p}</span>`);
   return `<div class="fighter" id="player-side" data-uid="player">
     <div class="intent safe">🧙 The Bell Warden</div>

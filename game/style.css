@@ -64,7 +64,7 @@ button { font-family: inherit; cursor: pointer; }
 .fighter.targetable .sprite { filter: drop-shadow(0 0 22px rgba(255,210,60,.95)); }
 .fighter.selected .nameplate { outline: 3px solid var(--energy); }
 .intent {
-  display: inline-block; font-size: 21px; font-weight: bold; padding: 4px 14px; border-radius: 999px;
+  display: inline-block; font-size: 23px; font-weight: bold; padding: 4px 14px; border-radius: 999px;
   background: #5c1618; border: 2px solid #ff8a7a; color: #ffe3dc; margin-bottom: 2px;
   box-shadow: 0 3px 12px rgba(0,0,0,.5);
 }
@@ -131,7 +131,7 @@ button { font-family: inherit; cursor: pointer; }
 .card .cname { font-size: 16.5px; font-weight: bold; text-align: center; line-height: 1.12; min-height: 37px; }
 .card .cart { font-size: 44px; text-align: center; line-height: 1.15; background: rgba(0,0,0,.08); border-radius: 9px; margin: 3px 0 6px; }
 .card .ctype { font-size: 11px; letter-spacing: 2px; text-align: center; text-transform: uppercase; color: #6b5322; }
-.card .ctext { font-size: 14.5px; line-height: 1.28; text-align: center; flex: 1; }
+.card .ctext { font-size: 15.5px; font-weight: 600; line-height: 1.28; text-align: center; flex: 1; }
 .card .hotkey { position: absolute; bottom: 4px; right: 8px; font-size: 11px; color: #8a6a2f; }
 #endturn { flex: none; text-align: center; }
 #endturn button {
@@ -190,3 +190,6 @@ button { font-family: inherit; cursor: pointer; }
 #tooltip[hidden] { display: none; }
 .banner { font-size: 44px; font-weight: bold; letter-spacing: 3px; color: #fff; text-shadow: 0 3px 0 #6b3a00, 0 8px 24px #000; }
 </style>
+
+#arena::before { content: "🛎️"; position: absolute; left: 50%; top: 44%; transform: translate(-50%,-50%);
+  font-size: 300px; opacity: .07; pointer-events: none; }

@@ -26,7 +26,7 @@ function startRun(seedText) {
   rng = makeRng(seedFromString(seedLabel));
   run = newRun(rng, freshDeck(), []);
   floors = generateMap(rng);
-  combat = null; pendingReward = null;
+  combat = null; pendingReward = null; shopStock = null; eventState = null; selectedCard = -1;
   showTitle();
 }
 
@@ -112,6 +112,8 @@ function showCombat(banner = "") {
       ${playerHtml(run, c)}
       <div style="display:flex;gap:26px;align-items:flex-end">
         ${c.enemies.map((e, i) => enemyHtml(e, i, {
+          enemyWeak: e.status.weak > 0, playerVuln: c.turn <= (c.vulnUntil ?? 0),
+          glassjaw: run.relics.includes("glassjaw"),
           targetable: targeting,
           selected: targeting && aliveEnemies()[selectedTarget] === e,
         })).join("")}
@@ -153,13 +155,14 @@ function showCombat(banner = "") {
   });
   stage.querySelectorAll("[data-potion]").forEach((el) => {
     el.onclick = () => {
+      if (combat.over) return;
       const [p] = run.potions.splice(Number(el.dataset.potion), 1);
       usePotion(run, combat, rng, p, selectedTarget);
       sfx.lightning(); afterAction();
     };
   });
   $("#btn-end").onclick = doEndTurn;
-  if (c.over) setTimeout(() => combatFinished(), 900);
+  if (c.over && !c.finishScheduled) { c.finishScheduled = true; const done = c; setTimeout(() => { if (combat === done) combatFinished(); }, 900); }
 }
 
 function clickCard(i) {
@@ -211,6 +214,8 @@ function doEndTurn() {
 }
 
 function combatFinished() {
+  if (!combat || combat.finished) return;
+  combat.finished = true;
   if (combat.over === "lose") return showEnd(false);
   if (combat.kind === "boss") return showEnd(true);
   run.hp = Math.min(run.maxHp, run.hp + 3 + (run.relics.includes("ironlung") ? 3 : 0)); // lantern-light mends a little
@@ -242,8 +247,10 @@ function rollRelic() {
 
 /* ---------------- reward ---------------- */
 function showReward() {
-  screen = "reward"; topStats();
+  screen = "reward";
   const r = pendingReward;
+  if (r.relic && !run.relics.includes(r.relic.id)) { run.relics.push(r.relic.id); if (r.relic.id === "deeppocket") run.gold += 40; }
+  topStats();
   stage.innerHTML = `<div class="screen">
     <div class="banner">⚔️ VICTORY</div>
     <p>+🪙 <b>${r.gold}</b> gold${r.potion ? ` · +🧪 ${POTIONS.find((p) => p.id === r.potion).name}` : ""}
@@ -252,7 +259,6 @@ function showReward() {
     <div class="choices">${r.choices.map((c, i) => cardHtml(c, { index: i })).join("")}</div>
     <button class="btn" id="btn-skip">Skip — keep the deck lean</button>
   </div>`;
-  if (r.relic && !run.relics.includes(r.relic.id)) { run.relics.push(r.relic.id); if (r.relic.id === "deeppocket") run.gold += 40; }
   sfx.coin();
   stage.querySelectorAll(".choices .card").forEach((el) => {
     el.onclick = () => { run.deck.push(r.choices[Number(el.dataset.card)]); sfx.bell(); showMap(); };
@@ -351,7 +357,7 @@ const EVENTS = [
   { icon: "🕯️", title: "A Hundred Candles", text: "Each candle is a name. One is yours, unlit.",
     choices: [
       { label: "Light it — heal 14 HP", go: () => { run.hp = Math.min(run.maxHp, run.hp + 14); } },
-      { label: "Snuff a stranger's — gain a relic, lose 5 max HP", go: () => { const r = rollRelic(); if (r) run.relics.push(r.id); run.maxHp -= 5; run.hp = Math.min(run.hp, run.maxHp); } },
+      { label: "Snuff a stranger's — gain a relic, lose 5 max HP", go: () => { const r = rollRelic(); if (r) { run.relics.push(r.id); if (r.id === "deeppocket") run.gold += 40; } run.maxHp -= 5; run.hp = Math.min(run.hp, run.maxHp); } },
     ] },
   { icon: "🐙", title: "The Polite Octopus", text: "It offers a trade, eight arms waving at your deck.",
     choices: [
@@ -480,7 +486,7 @@ function shotState(name) {
     { ...cardById("stormcall") }, { ...cardById("pyre") }, { ...cardById("shell") },
     upgradeCard({ ...cardById("arc") }), { ...cardById("furnace") }, { ...cardById("drench") }];
   if (name === "map") {
-    run.nodeId = floors[3][1].id; floors.flat().forEach((n) => { n.done = n.floor <= 3; });
+    run.nodeId = floors[3][1].id; run.floor = 3; floors.flat().forEach((n) => { n.done = n.floor <= 3; });
     showMap(); return;
   }
   if (name === "reward") {

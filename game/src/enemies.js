@@ -80,10 +80,13 @@ export const ENCOUNTERS = {
   boss: [["drownedBell"]],
 };
 
-export function intentText(move, str = 0) {
+export function intentText(move, str = 0, opt = {}) {
   if (!move) return "";
   if (move.kind === "attack") {
-    const d = move.dmg + str;
+    let d = move.dmg + str;
+    if (opt.enemyWeak) d = Math.floor(d * 0.75);
+    if (opt.playerVuln) d = Math.floor(d * 1.5);
+    if (opt.glassjaw) d += 1;
     return `⚔ ${d}${move.hits ? `×${move.hits}` : ""}`;
   }
   if (move.kind === "block") return `🛡 ${move.block}`;

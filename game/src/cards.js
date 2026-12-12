@@ -30,7 +30,7 @@ export const CARDS = [
   C("twin", "Twin Tolls", 1, "attack", "common", "🎐", "Deal 4 damage twice.", [{ dmg: 4, hits: 2 }]),
   C("sweep", "Net Sweep", 1, "attack", "common", "🥅", "Deal 5 damage to ALL enemies.", [{ dmg: 5, all: true }], { target: "all" }),
   C("brineblade", "Brine Blade", 1, "attack", "common", "🗡️", "Deal 5 damage. Apply 3 Brine.", [{ dmg: 5 }, { status: ["brine", 3] }]),
-  C("emberfan", "Ember Fan", 1, "attack", "common", "🪭", "Apply 3 Ember to ALL enemies.", [{ status: ["ember", 3], all: true }], { target: "all" }),
+  C("emberfan", "Ember Fan", 1, "skill", "common", "🪭", "Apply 3 Ember to ALL enemies.", [{ status: ["ember", 3], all: true }], { target: "all" }),
   C("drench", "Drench", 1, "skill", "common", "🪣", "Apply 1 Soaked to ALL. Draw 1.", [{ status: ["soaked", 1], all: true }, { draw: 1 }], { target: "all" }),
   C("shove", "Shove", 0, "attack", "common", "🫸", "Deal 3 damage. Apply 1 Weak.", [{ dmg: 3 }, { status: ["weak", 1] }]),
   // --- common skills ---
@@ -54,13 +54,13 @@ export const CARDS = [
   C("backdraft", "Backdraft", 1, "attack", "uncommon", "💨", "Deal damage equal to ALL Ember in play, to ALL.", [{ dmgPerEmber: 1, all: true }], { target: "all" }),
   C("leech", "Leech Kiss", 1, "attack", "uncommon", "🦟", "Deal 6 damage. Heal for unblocked damage.", [{ dmg: 6, leech: true }]),
   // --- rare ---
-  C("deluge", "Deluge", 3, "attack", "rare", "🌊", "Lightning: deal 16 to ALL. Double vs Soaked. Soak ALL.", [{ status: ["soaked", 1], all: true }, { dmg: 16, lightning: true, all: true }], { target: "all" }),
-  C("crown", "Crown of Coals", 2, "power", "rare", "👑", "Power: Ember you apply is +1. Attacks apply 1 Ember.", [{ power: "crown" }]),
+  C("deluge", "Deluge", 3, "attack", "rare", "🌊", "Soak ALL, then Lightning: deal 16 to ALL (double vs Soaked).", [{ status: ["soaked", 1], all: true }, { dmg: 16, lightning: true, all: true }], { target: "all" }),
+  C("crown", "Crown of Coals", 2, "power", "rare", "👑", "Power: Ember you apply is +1. Damaging attacks apply 1 Ember to each enemy hit.", [{ power: "crown" }]),
   C("tideform", "Tideform", 2, "power", "rare", "🧜", "Power: gain 4 Block at turn start. Soak a random enemy.", [{ power: "tideform" }]),
   C("execution", "Final Toll", 2, "attack", "rare", "☠️", "Deal 12 damage. Triple vs enemies below half HP.", [{ dmg: 12, execute: true }]),
   C("phoenix", "Phoenix Ash", 1, "skill", "rare", "🦢", "Heal 8. Gain 8 Block. Exhaust.", [{ heal: 8 }, { block: 8 }], { exhaust: true }),
   C("overcharge", "Overcharge", 0, "skill", "rare", "🔋", "Gain 2 Energy. Take 3 damage. Exhaust.", [{ energy: 2 }, { selfDmg: 3 }], { exhaust: true }),
-  C("mirror", "Mirror Reef", 1, "skill", "rare", "🪞", "Copy the last card you played this turn. Exhaust.", [{ copyLast: true }], { exhaust: true }),
+  C("mirror", "Mirror Reef", 1, "skill", "rare", "🪞", "Copy the last card you played this turn. Exhaust.", [{ copyLast: true }], { exhaust: true, target: "enemy" }),
 ];
 
 export const cardById = (id) => CARDS.find((c) => c.id === id);
@@ -77,12 +77,16 @@ export function upgradeCard(card) {
     if (g.draw && card.rarity !== "starter") g.draw += 0;
     return g;
   });
+  // Soaked does not stack: an upgraded Soak card draws instead.
+  for (const f of fx) if (f.status?.[0] === "soaked" && f.status[1] > 1) { f.status[1] = 1; fx.push({ draw: 1 }); }
+  const improved = JSON.stringify(fx) !== JSON.stringify(card.fx);
+  const cost = improved ? card.cost : Math.max(0, card.cost - 1);
   const text = card.text
     .replace(/\d+/g, (m, off) => {
       const f = fx.find((x) => x.dmg || x.block || x.heal);
       return m; // text numbers are re-derived below instead
     });
-  return { ...card, upgraded: true, name: card.name + " ✦", fx, text: describeFx(fx, card) };
+  return { ...card, upgraded: true, cost, name: card.name + " ✦", fx, text: describeFx(fx, card) };
 }
 
 export function describeFx(fx, card) {

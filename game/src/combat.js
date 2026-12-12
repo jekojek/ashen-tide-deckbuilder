@@ -70,6 +70,7 @@ export function beginPlayerTurn(run, c, rng, first = false) {
   if (c.powers.includes("furnace")) {
     const t = rng.pick(alive(c)); if (t) t.status.ember += 1;
   }
+  c.lastPlayed = null;
   drawCards(c, rng, draw);
   c.log.push(`— Turn ${c.turn} —`);
 }
@@ -92,7 +93,7 @@ function damageEnemy(run, c, e, raw, opt = {}) {
 function damagePlayer(run, c, raw, fromAttack = true) {
   let dmg = raw;
   if (fromAttack && run.relics.includes("glassjaw")) dmg += 1;
-  if (fromAttack && c.vulnTurns > 0) dmg = Math.floor(dmg * 1.5);
+  if (fromAttack && c.turn <= (c.vulnUntil ?? 0)) dmg = Math.floor(dmg * 1.5);
   if (fromAttack && run.relics.includes("widowveil") && !c.veilUsed && dmg > 0) {
     c.veilUsed = true; c.floaters.push({ target: "player", text: "VEILED", kind: "block" });
     c.log.push("🕸️ Widow's Veil negates the hit."); return 0;
@@ -137,14 +138,14 @@ export function resolveFx(run, c, rng, card, targets) {
     if (f.dmg) for (const e of [...ts]) {
       const hits = f.hits ?? 1;
       let totalDealt = 0;
+      const raw = Math.floor((f.dmg + c.strength) * (c.turn <= (c.weakUntil ?? 0) ? 0.75 : 1)) + (run.relics.includes("glassjaw") ? 2 : 0);
       for (let h = 0; h < hits && e.hp > 0; h++) {
-        let raw = Math.floor((f.dmg + c.strength) * (c.weakTurns > 0 ? 0.75 : 1)) + (run.relics.includes("glassjaw") ? 2 : 0);
         totalDealt += damageEnemy(run, c, e, raw, { attack: true, lightning: f.lightning, execute: f.execute });
       }
       if (f.leech && totalDealt) run.hp = Math.min(run.maxHp, run.hp + totalDealt);
       if (f.lightning && c.powers.includes("conduct")) {
         const other = alive(c).find((x) => x !== e);
-        if (other) damageEnemy(run, c, other, Math.ceil(f.dmg / 2), { attack: true, lightning: true });
+        if (other) damageEnemy(run, c, other, Math.ceil(raw / 2), { attack: true, lightning: true });
       }
       if (card.type === "attack" && c.powers.includes("crown") && e.hp > 0) e.status.ember += 1;
     }
@@ -152,6 +153,7 @@ export function resolveFx(run, c, rng, card, targets) {
       const total = alive(c).reduce((s, e) => s + e.status.ember, 0);
       for (const e of alive(c)) damageEnemy(run, c, e, Math.max(1, total), { attack: true });
       c.log.push(`💨 Backdraft: ${total} Ember erupts.`);
+      if (c.powers.includes("crown")) for (const e of alive(c)) e.status.ember += 1;
     }
     if (f.block) { c.block += f.block; c.floaters.push({ target: "player", text: `+${f.block} 🛡`, kind: "block" }); }
     if (f.heal) { run.hp = Math.min(run.maxHp, run.hp + f.heal); c.floaters.push({ target: "player", text: `+${f.heal} ❤`, kind: "heal" }); }
@@ -167,6 +169,7 @@ export function resolveFx(run, c, rng, card, targets) {
       const ct = copy.target === "all" ? alive(c) : copy.target === "enemy" ? targets : [];
       c.log.push(`🪞 Mirror Reef repeats ${copy.name}.`);
       resolveFx(run, c, rng, copy, ct);
+      if (copy.type === "power") for (const pf of copy.fx) if (pf.power && !c.powers.includes(pf.power)) c.powers.push(pf.power);
     }
   }
   c.log.push(`${card.icon} ${card.name}`);
@@ -210,7 +213,7 @@ export function endTurn(run, c, rng) {
       c.log.push(`${e.icon} ${e.name}: ${m.label}.`);
     } else if (m.kind === "block") { e.block += m.block; c.log.push(`${e.icon} ${e.name} gains ${m.block} Block.`); }
     else if (m.kind === "buff") { e.strength += m.str; c.log.push(`${e.icon} ${e.name} gains +${m.str} Strength.`); }
-    else if (m.kind === "debuff") { c[m.status[0] === "weak" ? "weakTurns" : "vulnTurns"] = (c[m.status[0] === "weak" ? "weakTurns" : "vulnTurns"] ?? 0) + m.status[1]; c.log.push(`${e.icon} ${e.name}: ${m.label} — you are ${m.status[0]}.`); }
+    else if (m.kind === "debuff") { c[m.status[0] === "weak" ? "weakUntil" : "vulnUntil"] = c.turn + m.status[1]; c.log.push(`${e.icon} ${e.name}: ${m.label} — you are ${m.status[0]}.`); }
     else if (m.kind === "healAlly") {
       const ally = alive(c).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
       if (ally) ally.hp = Math.min(ally.maxHp, ally.hp + m.heal);
@@ -227,9 +230,7 @@ export function endTurn(run, c, rng) {
     if (e.status.weak > 0) e.status.weak--;
   }
   if (checkOver(run, c)) return;
-  if (c.weakTurns > 0) c.weakTurns--;
-  if (c.vulnTurns > 0) c.vulnTurns--;
-  beginPlayerTurn(run, c, rng);
+    beginPlayerTurn(run, c, rng);
 }
 
 export function checkOver(run, c) {
